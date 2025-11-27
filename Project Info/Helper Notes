@@ -1,0 +1,375 @@
+1. Double tap SHIFT to search anything inside project
+2. ALT + CTRL + SHIFT + L -> to format the code
+
+# Project completion flow
+
+1. First of all create a Spring boot maven project and add all the dependencies
+- Spring web
+- Spring Data JPA
+- Spring boot dev tools
+- Postgresql Driver
+- Validation
+- h2 database
+
+2. Now create a new module named "patient-service" - it will act as a microservice
+
+3. Update the application.properties file to use the h2 database, add server port, add JPA dialect
+
+4. Run the server and check the h2 database console on http://localhost:4000/h2-console
+    - Add the login credentials in the h2-console and check the data in h2 database
+
+5. Add data.sql file in resources folder to populate the data on server start
+    - After the data is populated during server start, we can check it on h2 console
+
+6. In the patient-service, create:
+    - patient repository, patient service and patient controller
+    - patient entity, patient dto and dto to entity & vice-versa mapper
+    - create get and post apis for patients
+    - create api-requests directory and add get and post http requests (It will be used to test the endpoints)
+
+7. Now add the Global exception handler to handle the exceptions thrown by @Valid annotation in the controller class and provide custom responses
+    Now also throw the custom exceptions like EmailAlreadyExists, create a new Exception class with same name in exception folder and handle the same in Global exception handler class
+
+8. Add logs (slf4j) to trace the errors and display information in the console
+    Also add the logging.level in the application properties file
+
+9. Now added an API to update the Patient.
+    While updating the patient we need the entire PatientRequestDTO except the RegisteredDate as it can not be updated once the patient is registered.
+    RegisteredDate is required only while creating the Patient.
+    So we will add an interface CreatePatientValidationGroup (it will remain empty), and use the same in PatientRequestDTO class and controller class.
+    In Controller class, create patient API will be marked with @Validated({Default.class, CreatePatientValidationGroup.class}) where both default class and CreatePatientValidationGroup class properties will be incorporated for this validation check.
+    And for update patient API, since we dont need RegisteredDate, we will use the @Validated({Default.class}) , only default calls properties will be incorporated for this validation check..
+
+10. Add swagger dependency
+
+
+#####################
+###### Phase 2 ######
+#####################
+
+
+1. Check if there is Docker section under the service tab (Alt+8).
+    Go to Right top, click on the triple vertical dots, then click on edit, run/Debug configuration window will get open.
+    Click on the + sign at left top, Click "Docker Image" under "Docker"
+
+    After clicking on Docker image
+        Add name: patient-service-db
+        Add image ID or name: postgres:latest (official postgres image name from docker)
+        Add container name: patient-service-db
+        Add Environment Variables:
+            Name: POSTGRES_USER         Value: admin_user
+            Name: POSTGRES_PASSWORD     Value: password
+            Name: POSTGRES_DB			Value: db
+        Add Bind ports:
+            Host port: 5000				Container port: 5432			Protocol: tcp
+        Add bind mounts:
+            Host path: Create a path to store db data (D:/Study material/JAVA/DB/patient-service-db), Container path: /var/lib/postgressql/data/pgdata
+        Add Run options:
+            --network internal (It means each container run in its own isolated environment, those cannot be connected even from the other containers in our DOcker context)
+
+2. Now on the left botton under the services section, Click in docker, then right click on networks
+    specify name: internal
+
+3. At the top left, in run/debug configurations where PatientServiceApplication is written (with green symbol to run the app)
+    click on the dropdown -> select "All configurations" -> click on patient-service-db
+    Now patient-service-db will be appeared in the main selection -> click on green run button (to load postgres docker image)
+    Now patient-service-db would be appeared in Docker Desktop app.
+
+
+4. Lets dockerize our app (patient-service)
+    Create a DOCKERFILE (It contains a set of commands and instructions that let us create a docker image)
+    We will add the DB environment variables in the patient-service docker config as the patient-service container will access the postgres db.
+
+    After adding things to docker file use intellij's built in feature to built a docker image and automatically start our container.
+    Go to right top, click on three vertical dots -> edit -> click on '+' (Add new configuration) -> Click on Dockerfile
+        Name: patient-service
+        Image tag: patient-service:latest
+        Container name: patient-service
+        Environment variables:
+            Name: SPRING_DATASOURCE_URL             Value: (jdbc:postgresql://patient-service-db:5432/db)    # we are connecting to the db container from patient-service container, we can always connect docker container to another by using its service name
+            Name: SPRING_DATASOURCE_USERNAME        Value: admin_user
+            Name: SPRING_DATASOURCE_PASSWORD        Value: password
+            Name: SPRING_JPA_HIBERNATE_DDL_AUTO     Value: update
+            Name: SPRING_SQL_INIT_MODE              Value: always
+        Bind ports:
+            Host port: 4000      Container: 4000       Protocol: tcp
+        Run options: --network internal
+
+5. Now comment out the in memory DB (h2) configurations in application.properties file
+
+6. Now from the configuration run the "patient-service-db" then run the "patient-service"
+
+7. Now on the right vertical section, we see a database symbol, click on that.
+    Now click on '+' -> Data source -> PostgreSQL -> PostgreSQL
+
+
+###################################
+###### Phase 3 - Use of gRPC ######
+###################################
+
+Before creating any other microservices, learn the gRPC concept (used for communication between the microservices.)
+A diagram is already added to the Architecture Diagram folder.
+
+
+1. Create a new module (billing-service) under patient-management -> It will act as a separate microservice
+    - Name: billing-service
+    - Spring boot
+    - jdk 21
+    - java 21
+    - Dependencies : Spring web
+
+2. Add dependency for gRPC and protobuf
+
+3. Add plugins for proto in pom.xml file
+
+4. Create a proto file in billing service
+
+5. Go to maven (m sign) -> click on billing service -> click compile
+    ***A target folder will be created under billing service, with some auto generated code.
+        Now go to target -> generated-sources -> protobuf -> Now select 'grpc-java' and 'java' folders, right click and select 'Mark directory as' -> 'Generated source root'.
+        What happens when we click on compile:
+            a) Existing code get compiles and,
+            b) Autogenerated code gets generated.
+
+6. Create a grpc folder and inside that create a BillingGrpcService class
+    Annotate this class with @GrpcService
+    Also this class will extend the auto generated BillingGrpcImpl class in target folder (auto generated by compile process)
+
+7. Now once the code for BillingGrpcService is written, also Now update the application properties file of billing service.
+    Lets start the billing service and test the communication of the same with patient service.
+
+8. Now create a grpc-requests folder and write make http request calls to billing service.
+    Grpc request is working fine.
+
+9. Lets dockerize our billing service application and deploy a container to our internal network.
+    Create a Dockerfile in billing service folder and all the details.
+
+10. Create a DOCKERFILE (It contains a set of commands and instructions that let us create a docker image)
+
+        After adding things to docker file, we will use intellij's built in feature to built a docker image and automatically start our container.
+        Go to right top, click on three vertical dots -> edit -> click on '+' (Add new configuration) -> Click on Dockerfile
+            Name: billing-service
+            Image tag: billing-service:latest
+            Container name: billing-service
+            Bind ports:
+                Host port: 4001      Container: 4001       Protocol: tcp
+                Host port: 9001      Container: 9001       Protocol: tcp
+            Run options: --network internal
+
+11. Now at this point we have created a Billing service (microservice)
+    We also created a grpc server for billing service and tested the grpc request which send protobuf content to our grpc server.
+
+12. Now we will implement a grpc client in the patient service so that we automatically create billing account for a patient when a patient gets created.
+
+13. Add dependencies and plugins for GRPC and PROTO to pom file in patient-service.
+    Add proto folder and proto file to patient-service/src.
+
+14. Go to maven (m sign) -> click on patient service -> click compile
+
+15. Now we will see that the target folder will be created in patient-service, with some auto generated code.
+   Now go to target -> generated-sources -> protobuf -> Now select 'grpc-java' and 'java' folders, right click and select 'Mark directory as' -> 'Generated source root'.
+   What happens when we click on compile:
+       a) Existing code get compiles and,
+       b) Autogenerated code gets generated.
+
+16. Now create a grpc folder in src/main/java/com.pm.patientservice.grpc
+    Create a BillingServiceGrpcClient class
+
+17. Now add logic in Patient service, to create a billing account of a patient while creating the patient in the Patient Service.
+
+18. Now edit the configuration of Docker for patient-service to add environment variables
+    1. 'BILLING_SERVICE_ADDRESS' with value 'billing-service'
+    2. 'BILLING_SERVICE_GRPC_PORT' with value 9001
+
+19. Now start all the docker containers (first open docker desktop on your pc)
+    1. billing service
+    2. patient-service-db
+    3. patient-service
+
+
+#########################################
+###### Phase 3 - Introducing KAFKA ######
+#########################################
+
+Introducing Kafka (for Asynchronous communication)
+1. gRPC and REST are synchronous - good for 1-1 microservice communication
+2. But what about 1-to-many microservice communication?
+
+
+KAFKA Architecture:
+
++----------------+       . . . . . . . . . . . . . . . . . . . . . . .
+| Kafka Producer |       .                                           .
++----------------+------->                                           .
+                         .  +-------------------------------------+  .
+                         .  |             Kafka Topic             |  .
+                         .  +-------------------------------------+  .
+                         .                                           .
+                         . . . . . . . . . . . . . . . . . . . . . . .
+                                  ^              ^
+                                  |              |
+                                  |              |
+                          . . . . . . . . . . . . . . . . . . . . . . .
+                          .                                           .
+                          . +---------------+    +---------------+  .
+                          . | Kafka Consumer|    | Kafka Consumer|  .
+                          . +---------------+    +---------------+  .
+                          .                                           .
+                          . . . . . . . . . . . . . . . . . . . . . . .
+
+
+
+
+
+
+
+
+Using Kafka in our project:
+
+
+
+
++------------------+   REST (JSON)  +---------------------------------+   GRPC (Protobuf)    +---------------------------------+
+| Frontend (Client)|--------------->| Patient Service     +--------+  |--------------------->| GRPC        Billing Service     |
++------------------+                | (micro-service)     | GRPC   |  |                      | Server      (micro-service)     |
+                                    |                     | client |  |                      +---------------------------------+
+                                    |                     +--------+  |
+                                    | +-----------------+             |
+                                    | | Kafka Producer  |             |
+                                    | +-----------------+             |
+                                    +---------------------------------+
+                                                |
+                                                V
+                                       +-------------------+
+                                       | Kafka Topic       |
+                                       | (patients)        |
+                                       +-------------------+
+                                                |
+                                                +----------------+-----------------+
+                                                |                |                 |
+                                                V                V                 V
+                                      +---------------------+  +-----------------------+
+                                      | Analytics Service   |  | Notification Service  |
+                                      | (micro-service)     |  | (micro-service)       |
+                                      | (Kafka Consumer)    |  | (Kafka Consumer)      |
+                                      +---------------------+  +-----------------------+
+
+
+- Grpc client-server communication is a synchronous communication.
+- When the traffic grows, having multiple grpc clients for a grpc server can be slower and non-scalable.
+- So by leveraging the tools like Kafka, we can transform the way our services communicate. Instead of waiting for responses,
+    a service can publish the events to kafka topic, and other services which needs that event can consume that event
+    independently from kafka topic, and in this way the service which is producing the events does not have to wait for
+    consumer's response.
+
+- Kafka Broker: A Kafka broker is the server that receives, stores, and delivers messages in a distributed Kafka system.
+
+
+############################################
+####### Phase 4 - Integrating KAFKA ########
+############################################
+
+1. Integrate Kafka docker image - official kafka image: bitnami/kafka
+    But this image (bitnami/kafka) was deprecated so used an alternative image (bitnamilegacy/kafka:latest)
+
+    Go to right top, click on three vertical dots -> edit -> click on '+' (Add new configuration) -> Click on Docker image
+
+    Name: kafka
+    Image ID or name: bitnamilegacy/kafka:latest
+    Bind ports:
+        Host port: 9092      Container port: 9092      Protocol: tcp
+        Host port: 9094      Container port: 9094      Protocol: tcp
+    Environment variables:
+        KAFKA_CFG_ADVERTISED_LISTENERS              = PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+        KAFKA_CFG_CONTROLLER_LISTENER_NAMES         = CONTROLLER
+        KAFKA_CFG_CONTROLLER_QUORUM_VOTERS          = 0@kafka:9093
+        KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP    = CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,PLAINTEXT:PLAINTEXT
+        KAFKA_CFG_LISTENERS                         = PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+        KAFKA_CFG_NODE_ID                           = 0
+        KAFKA_CFG_PROCESS_ROLES                     = controller,broker
+    Run options: --network internal
+
+    Now run the kafka image.
+
+2. Now lets test the kafka by adding the kafka plugin (so that we can create kafka consumer and producer and test them):
+    Go to settings -> plugin -> search for 'kafka' -> install it, if its not installed.
+    Now restart the IntelliJ ide and kafka plugin will appear near the terminal window.
+
+3. Click on the kafka plugin and add new connection: (kafka plugin is used to simulate the consuming and producing of events)
+    Configuration source: Custom
+    Bootstrap servers: 127.0.0.1:9094   (as 9094 is a external kafka port)
+
+    Now test the connection, and click ok.
+
+4. Create topic : patient
+
+5. Now lets create kafka consumer and kafka producers:
+    Create kafka consumer first:
+        Topic: patient
+        Key Type: string
+        Value Type: Bytes(Base64)
+
+        click Start consuming.
+
+    Create kafka producer:
+        Topic: patient
+        Key Type: String  (write 'test')
+        Value Type: Bytes(Base64)  (write 'test')
+
+        Click produce.
+
+6. Now lets create a kafka producer in patient-service. It will send a patient-created event to kafka topic whenever a new patient gets created.
+
+7. Lets add a kafka dependency in pom file.
+    Add a directory 'kafka' in patient-service
+
+8. Lets use the protobuf format to communicate via kafka
+    Create a proto file under proto folder in patient-service.
+    In this file we are going to describe all the properties that we are going to send to any given patient event to the topic from our kafka producer.
+
+9. Generate the code from proto file by running 'clean','compile' under 'maven'
+
+10. Now add a sendEvent method in kafka producer.
+    Till now have created a kafka producer - ready to send an event.
+
+11. Now the kafka producer has sendEvent method with "PATIENT CREATED" as event type, so lets go to the patient-topic,
+    and let this topic equally have "PATIENT UPDATED" event.
+
+12. Now to interact with kafka broker from kafka producer we need to tell spring about how the kafka producer is going to serialize the message
+    by adding the same in application properties file of patient-service.
+
+    spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+    spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.ByteArraySerializer
+
+13. Now we need to tell the address of kafka broker server to patient service in order to make the interaction with kafka broker.
+    So we will add the configuration to environment variables of dockerfile.
+
+    Edit patient-service configuration to add 'SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092' to environment variables.
+    Click on the triple dot and edit the patient-service dockerfile and add the above mentioned environment variable.
+
+
+    *** Now lets start all the containers: kafka, patient-service-db, patient-service, billing-service and test the new patient creation.
+    To test the kafka broker, start all the containers, and then create a new patient by hitting create-patient API.
+
+
+#########################################################
+####### Phase 5 - Implementing Analytics Service ########
+#########################################################
+
+Analytics Service will act as consumer of the kafka events.'
+
+1. Create a new module (analytics-service) under patient-management -> It will act as a separate microservice
+    - Name: analytics-service
+    - Spring boot
+    - jdk 21
+    - java 21
+    - Dependencies : Spring web, Spring for Apache Kafka
+
+2. Since analytics service is a consumer service, it will need kafka dependency and since we have already mentioned kafka version 3.3.0 in patient-service(kafka producer),
+    lets use the same version in this service as well.
+    Update the pom file to set the kafka version to 3.3.0
+
+3. Update the pom file to add the protobuf dependency.
+
+4. Update the entire build section in pom file.
+    We are telling the maven to compile our proto files into code, so that we can use them in our implementations.

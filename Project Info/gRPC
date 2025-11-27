@@ -1,0 +1,58 @@
+## What is RPC? gRPC Introduction
+
+Video URL: [https://www.youtube.com/watch/gnchfOojMk4](https://www.youtube.com/watch/gnchfOojMk4)
+
+***
+
+### What is RPC and gRPC?
+
+* **Local Procedure Call (LPC):** A function call within a process to execute some code.
+* **Remote Procedure Call (RPC):** Enables one machine to invoke code on another machine as if it were a local function call from a user’s perspective.
+* **gRPC** is an **open-source RPC framework** created by Google in 2016.
+* It is a popular RPC implementation, often used as the preferred mechanism to connect a large number of **microservices** running within and across data centers.
+
+***
+
+### Why gRPC is Popular
+
+gRPC's popularity stems from two main factors: a strong developer ecosystem and high performance.
+
+**1. Thriving Developer Ecosystem**
+* **Type-Safe APIs:** It makes it easy to develop production-quality and type-safe APIs that scale well.
+* **Protocol Buffers (ProtoBuf):** gRPC uses ProtoBuf as its default data interchange format.
+    * ProtoBuf is a **language-agnostic** and **platform-agnostic** mechanism for encoding structured data.
+    * It supports **strongly-typed schema definitions** defined in a `.proto` file.
+    * Tooling uses the schema to generate data access classes and gRPC client/server code for all popular programming languages.
+    * This language support allows the client and server to independently choose the programming language best suited for their needs.
+
+**2. High Performance**
+* **Efficient Encoding:** **Protocol Buffers** use a very efficient **binary encoding format** that is much faster than JSON, for example, up to 5 times faster.
+* **HTTP/2 Foundation:** gRPC is built on top of **HTTP/2**, providing a high-performance foundation at scale.
+    * It uses **HTTP/2 streams**, which allows multiple streams of messages over a single, long-lived TCP connection.
+    * This structure enables the framework to handle many concurrent RPC calls over a small number of TCP connections.
+
+***
+
+### How gRPC Works (Typical Flow)
+
+The flow describes how a gRPC client (Order Service) communicates with a gRPC server (Payment Service):
+
+1.  The client application makes a gRPC call, which invokes the generated **client stub** code.
+2.  gRPC **encodes** the data into Protocol Buffers and sends it to the low-level transport layer.
+3.  The data is sent over the network as a stream of **HTTP/2 data frames**.
+4.  The server receives the packets, **decodes** them, and invokes the server application.
+5.  The result from the server application is then **encoded** into Protocol Buffers and sent back to the client.
+6.  The client service receives, **decodes** the packets, and sends the result to the client application.
+
+***
+
+### Limitations and Use Cases
+
+**Why gRPC is Not Widespread in Web Browsers**
+* gRPC relies on lower-level access to **HTTP/2 primitives**.
+* Currently, no browsers provide the necessary level of control over web requests to support a native gRPC client.
+* It is possible to use a proxy technology called **gRPC-Web** to make calls from a browser, but it is not fully compatible and has low usage.
+
+**When to Use gRPC (Where it Shines)**
+* **Inter-service communication:** It is the communication mechanism of choice between **microservices** in data centers.
+* **Native mobile clients:** Its efficiency and performance are highly beneficial for the **energy- and bandwidth-constrained** environments of mobile devices.

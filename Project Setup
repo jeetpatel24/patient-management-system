@@ -1,0 +1,5 @@
+1. Download jdk
+2. Download Docker Desktop
+3. Download Intellij Ultimate and Add coupon code
+4. Create mvn project - 'patient-management'
+5. Inside patient service - create a new module - 'patient-service' - it will be an individual microservice

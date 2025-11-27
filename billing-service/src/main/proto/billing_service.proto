@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "billing";
+
+// we have defined billing service and methods in it
+service BillingService {
+  rpc CreateBillingAccount(BillingRequest) returns (BillingResponse);
+}
+
+
+// properties that needs to be present in the request
+message BillingRequest {
+  string patientId = 1; //its not assignment, its set for serialization and de-serialization
+  string name = 2;
+  string email = 3;
+}
+
+// properties that needs to be present in the response
+message BillingResponse {
+  string accountId = 1;
+  string status = 2;
+}
